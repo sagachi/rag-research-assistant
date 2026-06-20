@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
+from app.models.database import init_db
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -17,6 +18,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Create database tables on startup
+@app.on_event("startup")
+def on_startup():
+    init_db()
 
 # Health check endpoint — confirms the server is running
 @app.get("/health")
