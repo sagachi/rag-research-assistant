@@ -4,6 +4,7 @@ from app.models.database import get_db, Document
 from app.models.schemas import DocumentResponse
 from app.services.s3 import upload_pdf_to_s3
 from app.services.pdf_processor import process_pdf
+from app.services.embedder import embed_chunks
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 
@@ -25,6 +26,9 @@ async def upload_pdf(
     # Process PDF into chunks
     chunks = process_pdf(file_bytes)
 
+    # Embed the chunks
+    embedded_chunks = embed_chunks(chunks)
+
     # Save document metadata to PostgreSQL
     document = Document(
         filename=file.filename,
@@ -38,9 +42,8 @@ async def upload_pdf(
     # Print chunks to terminal
     print(f"\n Processed {file.filename}")
     print(f"Total chunks: {len(chunks)}")
-    print(f"\n--- First chunk (page {chunks[0]['page_number']}) ---")
-    print(chunks[0]['text'][:200])  # Print first 200 chars of first chunk
-    print(f"\n--- Last chunk (page {chunks[-1]['page_number']}) ---")
-    print(chunks[-1]['text'][:200])
+    print(f"Embedding size: {len(embedded_chunks[0]['embedding'])} dimensions")
+    print(f"First chunk page: {embedded_chunks[0]['page_number']}")
+    print(f"First embedding preview: {embedded_chunks[0]['embedding'][:5]}")
 
     return document
