@@ -5,6 +5,7 @@ from app.models.schemas import DocumentResponse
 from app.services.s3 import upload_pdf_to_s3
 from app.services.pdf_processor import process_pdf
 from app.services.embedder import embed_chunks
+from app.services.vector_store import store_chunks, get_collection_count
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 
@@ -20,30 +21,33 @@ async def upload_pdf(
     # Read the file bytes
     file_bytes = await file.read()
 
-    # Upload to S3
+    # Step 1 (Upload raw PDF to S3)
     s3_key = upload_pdf_to_s3(file_bytes, file.filename)
 
-    # Process PDF into chunks
+    # Step 2 (Extract text and chunk it)
     chunks = process_pdf(file_bytes)
 
-    # Embed the chunks
-    embedded_chunks = embed_chunks(chunks)
-
-    # Save document metadata to PostgreSQL
+    # Step 3 (Save document metadata to PostgreSQL first)
+    # We need the document ID before storing in Chroma
     document = Document(
         filename=file.filename,
         file_path=s3_key,
-        chunk_count=len(chunks)  # Now we store the real chunk count!
+        chunk_count=len(chunks)
     )
     db.add(document)
     db.commit()
     db.refresh(document)
 
-    # Print chunks to terminal
-    print(f"\n Processed {file.filename}")
-    print(f"Total chunks: {len(chunks)}")
-    print(f"Embedding size: {len(embedded_chunks[0]['embedding'])} dimensions")
-    print(f"First chunk page: {embedded_chunks[0]['page_number']}")
-    print(f"First embedding preview: {embedded_chunks[0]['embedding'][:5]}")
+    # Step 4 (Embed the chunks)
+    embedded_chunks = embed_chunks(chunks)
+
+    # Step 5 (Store vectors + metadata in Chroma)
+    stored_count = store_chunks(embedded_chunks, document.id, file.filename)
+
+    # Print summary to terminal
+    print(f"\nProcessed {file.filename}")
+    print(f"Chunks: {stored_count}")
+    print(f"Total chunks in Chroma: {get_collection_count()}")
+    print(f"Document ID: {document.id}")
 
     return document
