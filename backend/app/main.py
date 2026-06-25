@@ -2,7 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.models.database import init_db
-from app.routers import upload  
+from app.routers import upload, chat  
+
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -21,6 +22,7 @@ app.add_middleware(
 )
 
 app.include_router(upload.router)
+app.include_router(chat.router)
 
 # Create database tables on startup
 @app.on_event("startup")

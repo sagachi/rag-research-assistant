@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     
     # OpenRouter
     OPENROUTER_API_KEY: str = ""
-    OPENROUTER_MODEL: str = "mistralai/mistral-7b-instruct:free"
-    
+    OPENROUTER_MODEL: str = "nvidia/nemotron-nano-9b-v2:free"
+        
     # Chroma
     CHROMA_HOST: str = "localhost"
     CHROMA_PORT: int = 8001
