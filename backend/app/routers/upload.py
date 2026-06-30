@@ -2,7 +2,7 @@ from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.models.database import get_db, Document
 from app.models.schemas import DocumentResponse
-from app.services.s3 import upload_pdf_to_s3
+from app.services.s3 import upload_pdf_to_s3, delete_pdf_from_s3
 from app.services.pdf_processor import process_pdf
 from app.services.embedder import embed_chunks
 from app.services.vector_store import store_chunks, get_collection_count
@@ -14,40 +14,68 @@ async def upload_pdf(
     file: UploadFile = File(...),
     db: Session = Depends(get_db)
 ):
-    # Validate file is a PDF
     if not file.filename.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed")
 
-    # Read the file bytes
     file_bytes = await file.read()
 
-    # Step 1 (Upload raw PDF to S3)
-    s3_key = upload_pdf_to_s3(file_bytes, file.filename)
+    if len(file_bytes) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty")
 
-    # Step 2 (Extract text and chunk it)
-    chunks = process_pdf(file_bytes)
+    s3_key = None
+    document = None
 
-    # Step 3 (Save document metadata to PostgreSQL first)
-    # We need the document ID before storing in Chroma
-    document = Document(
-        filename=file.filename,
-        file_path=s3_key,
-        chunk_count=len(chunks)
-    )
-    db.add(document)
-    db.commit()
-    db.refresh(document)
+    try:
+        # Step 1 (Upload to S3)
+        s3_key = upload_pdf_to_s3(file_bytes, file.filename)
 
-    # Step 4 (Embed the chunks)
-    embedded_chunks = embed_chunks(chunks)
+        # Step 2 (Extract and chunk text)
+        chunks = process_pdf(file_bytes)
 
-    # Step 5 (Store vectors + metadata in Chroma)
-    stored_count = store_chunks(embedded_chunks, document.id, file.filename)
+        if len(chunks) == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Could not extract any text from this PDF. It may be scanned or empty."
+            )
 
-    # Print summary to terminal
-    print(f"\nProcessed {file.filename}")
-    print(f"Chunks: {stored_count}")
-    print(f"Total chunks in Chroma: {get_collection_count()}")
-    print(f"Document ID: {document.id}")
+        # Step 3 (Save to PostgreSQL)
+        document = Document(
+            filename=file.filename,
+            file_path=s3_key,
+            chunk_count=len(chunks)
+        )
+        db.add(document)
+        db.commit()
+        db.refresh(document)
 
-    return document
+        # Step 4 (Embed chunks)
+        embedded_chunks = embed_chunks(chunks)
+
+        # Step 5 (Store in Chroma)
+        store_chunks(embedded_chunks, document.id, file.filename)
+
+        print(f"\nProcessed {file.filename}")
+        print(f"Chunks: {len(chunks)}")
+        print(f"Document ID: {document.id}")
+
+        return document
+
+    except HTTPException:
+        # Re-raise HTTP exceptions as-is
+        raise
+
+    except Exception as e:
+        # Something unexpected failed 
+        print(f"Upload failed: {str(e)}")
+
+        if s3_key:
+            try:
+                delete_pdf_from_s3(s3_key)
+            except:
+                pass
+
+        if document:
+            db.delete(document)
+            db.commit()
+
+        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
