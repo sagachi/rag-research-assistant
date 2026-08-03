@@ -1,13 +1,100 @@
-import { Document, ChatRequest, ChatResponse, ChatMessage } from "./types"
+import { Document, ChatRequest, ChatResponse, ChatMessage, User, LoginRequest, RegisterRequest } from "./types"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 
 /**
- * Fetches all uploaded documents from the backend.
- * Used on the landing page to show the document library.
+ * Small wrapper so every request automatically:
+ * - sends the httpOnly auth cookie (credentials: "include")
+ * - throws a clear error if the response isn't ok
+ * Use this instead of raw fetch() for anything hitting the backend.
  */
+async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+        ...options,
+        credentials: "include",   // ← attaches the httpOnly cookie to every request
+        headers: {
+            ...(options.body && !(options.body instanceof FormData)
+                ? { "Content-Type": "application/json" }
+                : {}),
+            ...options.headers,
+        },
+    })
+
+    return response
+}
+
+// ----------------------------
+// Auth
+// ----------------------------
+
+/**
+ * Registers a new account. Does NOT log the user in — call login()
+ * separately afterward (or right after, from the register page).
+ */
+export async function register(data: RegisterRequest): Promise<User> {
+    const response = await apiFetch("/auth/register", {
+        method: "POST",
+        body: JSON.stringify(data),
+    })
+
+    if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.detail || "Registration failed")
+    }
+
+    return response.json()
+}
+
+/**
+ * Logs in. On success, the backend sets an httpOnly cookie on the
+ * response.
+ */
+export async function login(data: LoginRequest): Promise<User> {
+    const response = await apiFetch("/auth/login", {
+        method: "POST",
+        body: JSON.stringify(data),
+    })
+
+    if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.detail || "Login failed")
+    }
+
+    return response.json()
+}
+
+/**
+ * Logs out by asking the backend to clear the auth cookie.
+ */
+export async function logout(): Promise<void> {
+    const response = await apiFetch("/auth/logout", {
+        method: "POST",
+    })
+
+    if (!response.ok) {
+        throw new Error("Logout failed")
+    }
+}
+
+/**
+ * Returns the currently logged-in user, or null if not authenticated.
+ */
+export async function getCurrentUser(): Promise<User | null> {
+    const response = await apiFetch("/auth/me")
+
+    if (!response.ok) {
+        return null
+    }
+
+    return response.json()
+}
+
+// ----------------------------
+// Documents
+// ----------------------------
+
 export async function getDocuments(): Promise<Document[]> {
-    const response = await fetch(`${API_BASE_URL}/documents/`)
+    const response = await apiFetch("/documents/")
 
     if (!response.ok) {
         throw new Error("Failed to fetch documents")
@@ -16,15 +103,11 @@ export async function getDocuments(): Promise<Document[]> {
     return response.json()
 }
 
-/**
- * Fetches a single document and its chat history.
- * Used on the chat page when a user clicks into a document.
- */
 export async function getDocument(id: number): Promise<{
     document: Document
     messages: ChatMessage[]
 }> {
-    const response = await fetch(`${API_BASE_URL}/documents/${id}`)
+    const response = await apiFetch(`/documents/${id}`)
 
     if (!response.ok) {
         throw new Error("Failed to fetch document")
@@ -33,17 +116,13 @@ export async function getDocument(id: number): Promise<{
     return response.json()
 }
 
-/**
- * Uploads a PDF file to the backend.
- * Returns the created document with its ID.
- */
 export async function uploadPDF(file: File): Promise<Document> {
     const formData = new FormData()
     formData.append("file", file)
 
-    const response = await fetch(`${API_BASE_URL}/upload/`, {
+    const response = await apiFetch("/upload/", {
         method: "POST",
-        body: formData
+        body: formData,
     })
 
     if (!response.ok) {
@@ -54,13 +133,9 @@ export async function uploadPDF(file: File): Promise<Document> {
     return response.json()
 }
 
-/**
- * Deletes a document and all its associated data
- * (S3 file, PostgreSQL record, Chroma vectors).
- */
 export async function deleteDocument(id: number): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/documents/${id}`, {
-        method: "DELETE"
+    const response = await apiFetch(`/documents/${id}`, {
+        method: "DELETE",
     })
 
     if (!response.ok) {
@@ -68,17 +143,14 @@ export async function deleteDocument(id: number): Promise<void> {
     }
 }
 
-/**
- * Sends a question to the backend and gets back
- * an answer with source chunks.
- */
+// ----------------------------
+// Chat
+// ----------------------------
+
 export async function sendMessage(request: ChatRequest): Promise<ChatResponse> {
-    const response = await fetch(`${API_BASE_URL}/chat/`, {
+    const response = await apiFetch("/chat/", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(request)
+        body: JSON.stringify(request),
     })
 
     if (!response.ok) {

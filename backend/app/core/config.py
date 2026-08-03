@@ -16,11 +16,16 @@ class Settings(BaseSettings):
     
     # OpenRouter
     OPENROUTER_API_KEY: str = ""
-    OPENROUTER_MODEL: str = "nvidia/nemotron-nano-9b-v2:free"
+    OPENROUTER_MODEL: str = "poolside/laguna-xs-2.1:free"
         
     # Chroma
     CHROMA_HOST: str = "localhost"
     CHROMA_PORT: int = 8001
+
+    # Auth / JWT
+    SECRET_KEY: str = ""                  
+    ALGORITHM: str = "HS256"                
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60   # how long a login session lasts
 
     class Config:
         env_file = ".env"

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.models.database import init_db
-from app.routers import upload, chat, documents
+from app.routers import upload, chat, documents, auth
 
 
 # Initialize FastAPI app
@@ -21,6 +21,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)   
 app.include_router(upload.router)
 app.include_router(chat.router)
 app.include_router(documents.router)

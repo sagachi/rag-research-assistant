@@ -49,3 +49,23 @@ export type UploadStatus =
     | "uploading"   // File is being uploaded
     | "success"     // Upload completed
     | "error"       // Something went wrong
+
+
+// A logged-in user
+export type User = {
+    id: number
+    email: string
+    created_at: string
+}
+
+// What the frontend sends to /auth/register
+export type RegisterRequest = {
+    email: string
+    password: string
+}
+
+// What the frontend sends to /auth/login
+export type LoginRequest = {
+    email: string
+    password: string
+}

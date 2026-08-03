@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional, List
-
+from pydantic import BaseModel, EmailStr
 # ----------------------------
 # Document Schemas
 # These define what data looks like going IN and OUT of the API
@@ -60,3 +60,23 @@ class SourceChunk(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     sources: List[SourceChunk]  # Source transparency data
+
+# ----------------------------
+# Auth Schemas
+# ----------------------------
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserResponse(BaseModel):
+    id: int
+    email: EmailStr
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str

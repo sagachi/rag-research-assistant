@@ -1,18 +1,20 @@
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
 from sqlalchemy.orm import Session
-from app.models.database import get_db, Document
+from app.models.database import get_db, Document, User
 from app.models.schemas import DocumentResponse
 from app.services.s3 import upload_pdf_to_s3, delete_pdf_from_s3
 from app.services.pdf_processor import process_pdf
 from app.services.embedder import embed_chunks
 from app.services.vector_store import store_chunks, get_collection_count
+from app.core.dependencies import get_current_user
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 
 @router.post("/", response_model=DocumentResponse)
 async def upload_pdf(
     file: UploadFile = File(...),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user) 
 ):
     if not file.filename.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed")
@@ -42,7 +44,8 @@ async def upload_pdf(
         document = Document(
             filename=file.filename,
             file_path=s3_key,
-            chunk_count=len(chunks)
+            chunk_count=len(chunks),
+            user_id=current_user.id  
         )
         db.add(document)
         db.commit()
@@ -54,18 +57,16 @@ async def upload_pdf(
         # Step 5 (Store in Chroma)
         store_chunks(embedded_chunks, document.id, file.filename)
 
-        print(f"\nProcessed {file.filename}")
+        print(f"\nProcessed {file.filename} for user {current_user.email}")
         print(f"Chunks: {len(chunks)}")
         print(f"Document ID: {document.id}")
 
         return document
 
     except HTTPException:
-        # Re-raise HTTP exceptions as-is
         raise
 
     except Exception as e:
-        # Something unexpected failed 
         print(f"Upload failed: {str(e)}")
 
         if s3_key:

@@ -5,11 +5,13 @@ import { useParams, useRouter } from "next/navigation"
 import { getDocument, sendMessage } from "@/lib/api"
 import { Document, UIMessage } from "@/lib/types"
 import MessageBubble from "@/components/MessageBubble"
+import { useAuth } from "@/lib/auth-context"
 
 export default function ChatPage() {
     const params = useParams()
     const router = useRouter()
     const documentId = Number(params.id)
+    const { user, loading: authLoading } = useAuth()
 
     const [document, setDocument] = useState<Document | null>(null)
     const [messages, setMessages] = useState<UIMessage[]>([])
@@ -19,10 +21,19 @@ export default function ChatPage() {
     const [error, setError] = useState("")
     const messagesEndRef = useRef<HTMLDivElement>(null)
 
-    // Load document and chat history on mount
+    // Redirect to /login once we know for sure there's no logged-in user
     useEffect(() => {
-        fetchDocument()
-    }, [documentId])
+        if (!authLoading && !user) {
+            router.push("/login")
+        }
+    }, [authLoading, user, router])
+
+    // Load document and chat history once we know who's logged in
+    useEffect(() => {
+        if (user) {
+            fetchDocument()
+        }
+    }, [documentId, user])
 
     // Auto scroll to bottom when new messages arrive
     useEffect(() => {
@@ -35,12 +46,9 @@ export default function ChatPage() {
             const data = await getDocument(documentId)
             setDocument(data.document)
 
-            // Convert existing chat history into UIMessages
             const uiMessages: UIMessage[] = data.messages.map(m => ({
                 role: m.role as "user" | "assistant",
                 content: m.content
-                // Note: sources aren't stored in PostgreSQL yet
-                // so historical messages won't have source cards
             }))
             setMessages(uiMessages)
 
@@ -57,7 +65,6 @@ export default function ChatPage() {
         const question = input.trim()
         setInput("")
 
-        // Immediately add user message to UI
         const userMessage: UIMessage = {
             role: "user",
             content: question
@@ -67,13 +74,11 @@ export default function ChatPage() {
         try {
             setLoading(true)
 
-            // Send to backend
             const response = await sendMessage({
                 document_id: documentId,
                 question
             })
 
-            // Add assistant response with sources
             const assistantMessage: UIMessage = {
                 role: "assistant",
                 content: response.answer,
@@ -92,12 +97,19 @@ export default function ChatPage() {
         }
     }
 
-    // Send message on Enter key
     const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault()
             handleSend()
         }
+    }
+
+    if (authLoading || !user) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <p className="text-gray-500">Loading...</p>
+            </div>
+        )
     }
 
     if (pageLoading) {
@@ -153,7 +165,6 @@ export default function ChatPage() {
                     <MessageBubble key={i} message={message} />
                 ))}
 
-                {/* Loading indicator while waiting for response */}
                 {loading && (
                     <div className="flex items-start gap-2">
                         <div className="bg-white border border-gray-200 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-gray-400">
@@ -162,7 +173,6 @@ export default function ChatPage() {
                     </div>
                 )}
 
-                {/* Invisible div to scroll to */}
                 <div ref={messagesEndRef} />
             </div>
 
