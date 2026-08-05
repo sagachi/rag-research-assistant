@@ -26,3 +26,6 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+
+# Chroma vector data
+chroma/data/

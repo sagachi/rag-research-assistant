@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     # Chroma
     CHROMA_HOST: str = "localhost"
     CHROMA_PORT: int = 8001
+    CHROMA_PERSIST_DIR: str = "./chroma/data"  
+
 
     # Auth / JWT
     SECRET_KEY: str = ""                  

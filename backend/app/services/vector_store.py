@@ -1,10 +1,14 @@
 import chromadb
+from pathlib import Path
 from typing import List, Dict
 from app.core.config import settings
 
+persist_path = Path(settings.CHROMA_PERSIST_DIR).resolve()
+persist_path.mkdir(parents=True, exist_ok=True)
+
 # Initialize Chroma client
-# This runs Chroma locally and persists data to the chroma/data folder
-client = chromadb.PersistentClient(path=r"C:\Users\Saul Galarza\SWE_Projects\rag-research-assistant\chroma\data")
+# This runs Chroma locally (embedded) and persists data to CHROMA_PERSIST_DIR
+client = chromadb.PersistentClient(path=str(persist_path))
 
 # Get or create our collection
 collection = client.get_or_create_collection(
@@ -120,6 +124,5 @@ def delete_document_chunks(document_id: int) -> bool:
 def get_collection_count() -> int:
     """
     Returns the total number of chunks stored in Chroma.
-    Useful for debugging.
     """
     return collection.count()
