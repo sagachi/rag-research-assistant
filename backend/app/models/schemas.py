@@ -1,7 +1,7 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr, field_validator
 from datetime import datetime
 from typing import Optional, List
-from pydantic import BaseModel, EmailStr
+
 # ----------------------------
 # Document Schemas
 # These define what data looks like going IN and OUT of the API
@@ -68,6 +68,17 @@ class ChatResponse(BaseModel):
 class UserCreate(BaseModel):
     email: EmailStr
     password: str
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        if len(value) < 8:
+            raise ValueError("Password must be at least 8 characters long")
+        if len(value) > 72:
+            raise ValueError("Password must be at most 72 characters long")
+        if not value.strip():
+            raise ValueError("Password cannot be blank or only whitespace")
+        return value
 
 class UserResponse(BaseModel):
     id: int

@@ -43,6 +43,19 @@ async def chat(
 
     answer = await generate_answer(request.question, relevant_chunks)
 
+    if answer.strip() == "NO_INFO_FOUND":
+        answer = "Sorry, no information found in the document for that question. Any other questions?"
+        sources = []
+    else:
+        sources = [
+            SourceChunk(
+                text=chunk["text"],
+                page_number=chunk["page_number"],
+                document=chunk["filename"]
+            )
+            for chunk in relevant_chunks
+        ]
+
     user_message = ChatMessage(
         document_id=request.document_id,
         role="user",
@@ -57,15 +70,6 @@ async def chat(
     )
     db.add(assistant_message)
     db.commit()
-
-    sources = [
-        SourceChunk(
-            text=chunk["text"],
-            page_number=chunk["page_number"],
-            document=chunk["filename"]
-        )
-        for chunk in relevant_chunks
-    ]
 
     print(f"\nQuestion from {current_user.email}: {request.question}")
     print(f" Retrieved {len(relevant_chunks)} chunks")

@@ -39,7 +39,10 @@ export async function register(data: RegisterRequest): Promise<User> {
 
     if (!response.ok) {
         const error = await response.json()
-        throw new Error(error.detail || "Registration failed")
+        const message = Array.isArray(error.detail)
+            ? error.detail.map((e: { msg: string }) => e.msg).join(", ")
+            : error.detail || "Registration failed"
+        throw new Error(message)
     }
 
     return response.json()
@@ -57,7 +60,10 @@ export async function login(data: LoginRequest): Promise<User> {
 
     if (!response.ok) {
         const error = await response.json()
-        throw new Error(error.detail || "Login failed")
+        const message = Array.isArray(error.detail)
+            ? error.detail.map((e: { msg: string }) => e.msg).join(", ")
+            : error.detail || "Login failed"
+        throw new Error(message)
     }
 
     return response.json()
