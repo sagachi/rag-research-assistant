@@ -72,11 +72,15 @@ async def upload_pdf(
         if s3_key:
             try:
                 delete_pdf_from_s3(s3_key)
-            except:
-                pass
+            except Exception as cleanup_error:
+                print(f"Warning: failed to clean up S3 file: {cleanup_error}")
 
         if document:
-            db.delete(document)
-            db.commit()
+            try:
+                db.delete(document)
+                db.commit()
+            except Exception as cleanup_error:
+                print(f"Warning: failed to clean up document record: {cleanup_error}")
+                db.rollback()
 
         raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")

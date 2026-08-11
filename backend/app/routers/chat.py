@@ -16,8 +16,7 @@ async def chat(
     current_user: User = Depends(get_current_user)  
 ):
     """
-    Main chat endpoint. Now also verifies the requesting user
-    actually owns the document before answering questions about it.
+    Main chat endpoint
     """
     document = (
         db.query(Document)
@@ -41,8 +40,17 @@ async def chat(
             detail="No relevant content found in document"
         )
 
-    answer = await generate_answer(request.question, relevant_chunks)
+    try:
+        answer = await generate_answer(request.question, relevant_chunks)
+    except Exception as e:
+        print(f"LLM generation failed: {e}")
+        raise HTTPException(
+            status_code=503,
+            detail="The AI service is temporarily unavailable (rate limited or down). Please try again shortly."
+        )
 
+    # Friendly fallback when the LLM couldn't find an answer in the
+    # retrieved chunks
     if answer.strip() == "NO_INFO_FOUND":
         answer = "Sorry, no information found in the document for that question. Any other questions?"
         sources = []

@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings
+from pydantic import field_validator
 
 class Settings(BaseSettings):
     # App
@@ -28,6 +29,18 @@ class Settings(BaseSettings):
     SECRET_KEY: str = ""                  
     ALGORITHM: str = "HS256"                
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60   # how long a login session lasts
+
+    ALLOWED_ORIGINS: str = "http://localhost:3000"
+
+    @field_validator("SECRET_KEY")
+    @classmethod
+    def secret_key_must_be_set(cls, value: str) -> str:
+        if not value or len(value) < 16:
+            raise ValueError(
+                "SECRET_KEY must be set in .env and at least 16 characters long. "
+                "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\""
+            )
+        return value
 
     class Config:
         env_file = ".env"

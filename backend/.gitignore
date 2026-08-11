@@ -29,3 +29,7 @@ Thumbs.db
 
 # Chroma vector data
 chroma/data/
+
+# curl cookie jars from local testing
+cookies.txt
+*.cookies
