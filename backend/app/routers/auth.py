@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.dependencies import get_current_user
+from app.core.config import settings
 from app.models.database import get_db, User
 from app.models.schemas import UserCreate, UserResponse, LoginRequest
 
@@ -10,12 +11,15 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 COOKIE_NAME = "access_token"
 
+IS_PRODUCTION = settings.ENVIRONMENT == "production"
+COOKIE_SECURE = IS_PRODUCTION
+COOKIE_SAMESITE = "none" if IS_PRODUCTION else "lax"
+
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
     """
-    Creates a new user account. Does NOT log them in automatically —
-    they hit /auth/login separately after registering.
+    Creates a new user account
     """
     existing = db.query(User).filter(User.email == user_in.email).first()
     if existing:
@@ -55,10 +59,10 @@ def login(credentials: LoginRequest, response: Response, db: Session = Depends(g
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,
-        httponly=True,       
-        samesite="lax",      
-        secure=False,        
-        max_age=60 * 60,     
+        httponly=True,
+        samesite=COOKIE_SAMESITE,
+        secure=COOKIE_SECURE,
+        max_age=60 * 60,
         path="/"
     )
 
@@ -68,7 +72,12 @@ def login(credentials: LoginRequest, response: Response, db: Session = Depends(g
 @router.post("/logout")
 def logout(response: Response):
     """Clears the auth cookie. Frontend should redirect to /login after calling this."""
-    response.delete_cookie(key=COOKIE_NAME, path="/")
+    response.delete_cookie(
+        key=COOKIE_NAME,
+        path="/",
+        samesite=COOKIE_SAMESITE,
+        secure=COOKIE_SECURE,
+    )
     return {"message": "Logged out successfully"}
 
 

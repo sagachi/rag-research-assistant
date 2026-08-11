@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     # App
     APP_NAME: str = "RAG Research Assistant"
     DEBUG: bool = True
+    ENVIRONMENT: str = "development"
     
     # Database
     DATABASE_URL: str = ""
