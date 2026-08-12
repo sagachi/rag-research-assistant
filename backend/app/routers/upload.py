@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
+from fastapi import APIRouter, Request, UploadFile, File, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.models.database import get_db, Document, User
 from app.models.schemas import DocumentResponse
@@ -7,11 +7,17 @@ from app.services.pdf_processor import process_pdf
 from app.services.embedder import embed_chunks
 from app.services.vector_store import store_chunks, get_collection_count
 from app.core.dependencies import get_current_user
+from app.core.limiter import limiter
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+
+
 @router.post("/", response_model=DocumentResponse)
+@limiter.limit("10/minute")
 async def upload_pdf(
+    request: Request,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user) 
@@ -23,6 +29,9 @@ async def upload_pdf(
 
     if len(file_bytes) == 0:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
+
+    if len(file_bytes) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=400, detail="File size must be under 10MB")
 
     s3_key = None
     document = None
@@ -67,6 +76,7 @@ async def upload_pdf(
         raise
 
     except Exception as e:
+        # Log the full error server-side for debugging
         print(f"Upload failed: {str(e)}")
 
         if s3_key:
@@ -83,4 +93,4 @@ async def upload_pdf(
                 print(f"Warning: failed to clean up document record: {cleanup_error}")
                 db.rollback()
 
-        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Upload failed. Please try again.")

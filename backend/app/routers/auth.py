@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.dependencies import get_current_user
 from app.core.config import settings
+from app.core.limiter import limiter
 from app.models.database import get_db, User
 from app.models.schemas import UserCreate, UserResponse, LoginRequest
 
@@ -15,9 +16,16 @@ IS_PRODUCTION = settings.ENVIRONMENT == "production"
 COOKIE_SECURE = IS_PRODUCTION
 COOKIE_SAMESITE = "none" if IS_PRODUCTION else "lax"
 
+# A pre-computed bcrypt hash of a random string (not a real password).
+# We run verify_password against this when no user is found, so a
+# login attempt for a nonexistent email takes the same amount of time
+# as one for a real email.
+DUMMY_HASH = "$2b$12$CwTycUXWue0Thq9StjUM0uJ8k5Nv0dQoQ7z0AjZAJVJZOF4v.Vhb2"
+
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def register(user_in: UserCreate, db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def register(request: Request, user_in: UserCreate, db: Session = Depends(get_db)):
     """
     Creates a new user account
     """
@@ -40,7 +48,8 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=UserResponse)
-def login(credentials: LoginRequest, response: Response, db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def login(request: Request, credentials: LoginRequest, response: Response, db: Session = Depends(get_db)):
     """
     Verifies email/password, then sets a signed JWT as an httpOnly
     cookie on the response. The browser will automatically send this
@@ -48,7 +57,11 @@ def login(credentials: LoginRequest, response: Response, db: Session = Depends(g
     """
     user = db.query(User).filter(User.email == credentials.email).first()
 
-    if not user or not verify_password(credentials.password, user.hashed_password):
+    # Always run verify_password, even when no user was found.
+    hashed_password = user.hashed_password if user else DUMMY_HASH
+    password_valid = verify_password(credentials.password, hashed_password)
+
+    if not user or not password_valid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password"
