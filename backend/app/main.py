@@ -4,7 +4,6 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from app.core.config import settings
 from app.core.limiter import limiter
-from app.models.database import init_db
 from app.routers import upload, chat, documents, auth
 
 
@@ -34,7 +33,7 @@ app.include_router(documents.router)
 
 @app.on_event("startup")
 def on_startup():
-    init_db()
+    pass
 
 @app.get("/health")
 def health_check():
