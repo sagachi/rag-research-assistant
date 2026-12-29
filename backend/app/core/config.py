@@ -20,6 +20,20 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: str = ""
     OPENROUTER_MODEL: str = ""
     OPENROUTER_FALLBACK_MODEL: str = ""
+    LLM_TEMPERATURE: float = 0.1
+    EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+
+    # Retrieval and ingestion
+    CHUNK_SIZE: int = 512
+    CHUNK_OVERLAP: int = 50
+    TOP_K: int = 3
+    EVAL_MODE: bool = False
+
+    # Rate limits (SlowAPI values, read when each route module is imported)
+    AUTH_REGISTER_RATE_LIMIT: str = "5/minute"
+    AUTH_LOGIN_RATE_LIMIT: str = "5/minute"
+    UPLOAD_RATE_LIMIT: str = "10/minute"
+    CHAT_RATE_LIMIT: str = "20/minute"
         
     # Chroma
     CHROMA_HOST: str = "localhost"

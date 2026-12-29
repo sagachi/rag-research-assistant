@@ -8,6 +8,7 @@ from app.services.embedder import embed_chunks
 from app.services.vector_store import store_chunks, get_collection_count
 from app.core.dependencies import get_current_user
 from app.core.limiter import limiter
+from app.core.config import settings
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 
@@ -15,7 +16,7 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 
 
 @router.post("/", response_model=DocumentResponse)
-@limiter.limit("10/minute")
+@limiter.limit(settings.UPLOAD_RATE_LIMIT)
 async def upload_pdf(
     request: Request,
     file: UploadFile = File(...),

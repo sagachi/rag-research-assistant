@@ -38,6 +38,9 @@ def store_chunks(embedded_chunks: List[Dict], document_id: int, filename: str) -
                 "filename": filename,
                 "page_number": chunk["page_number"],
                 "chunk_index": chunk["chunk_index"],
+                "chunk_size": settings.CHUNK_SIZE,
+                "chunk_overlap": settings.CHUNK_OVERLAP,
+                "embedding_model": settings.EMBEDDING_MODEL,
             }
         )
 
@@ -75,6 +78,9 @@ def search_chunks(
                 "filename": metadata["filename"],
                 "chunk_index": metadata["chunk_index"],
                 "distance": results["distances"][0][i],
+                "chunk_size": metadata.get("chunk_size"),
+                "chunk_overlap": metadata.get("chunk_overlap"),
+                "embedding_model": metadata.get("embedding_model"),
             }
         )
 
@@ -99,6 +105,10 @@ def get_document_chunks(document_id: int) -> List[Dict]:
                 "page_number": metadata["page_number"],
                 "filename": metadata["filename"],
                 "chunk_index": metadata["chunk_index"],
+                "distance": None,
+                "chunk_size": metadata.get("chunk_size"),
+                "chunk_overlap": metadata.get("chunk_overlap"),
+                "embedding_model": metadata.get("embedding_model"),
             }
         )
 

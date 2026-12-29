@@ -24,7 +24,7 @@ DUMMY_HASH = "$2b$12$CwTycUXWue0Thq9StjUM0uJ8k5Nv0dQoQ7z0AjZAJVJZOF4v.Vhb2"
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-@limiter.limit("5/minute")
+@limiter.limit(settings.AUTH_REGISTER_RATE_LIMIT)
 def register(request: Request, user_in: UserCreate, db: Session = Depends(get_db)):
     """
     Creates a new user account
@@ -48,7 +48,7 @@ def register(request: Request, user_in: UserCreate, db: Session = Depends(get_db
 
 
 @router.post("/login", response_model=UserResponse)
-@limiter.limit("5/minute")
+@limiter.limit(settings.AUTH_LOGIN_RATE_LIMIT)
 def login(request: Request, credentials: LoginRequest, response: Response, db: Session = Depends(get_db)):
     """
     Verifies email/password, then sets a signed JWT as an httpOnly
@@ -75,7 +75,7 @@ def login(request: Request, credentials: LoginRequest, response: Response, db: S
         httponly=True,
         samesite=COOKIE_SAMESITE,
         secure=COOKIE_SECURE,
-        max_age=60 * 60,
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         path="/"
     )
 

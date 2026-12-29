@@ -1,11 +1,14 @@
 from sentence_transformers import SentenceTransformer
 from typing import List, Dict
 import numpy as np
+from app.core.config import settings
+
+EMBEDDING_MODEL_NAME = settings.EMBEDDING_MODEL
 
 # Load the model once when the module is imported
 # This downloads ~90MB on first run, then caches it locally
 print("Loading embedding model...")
-model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+model = SentenceTransformer(EMBEDDING_MODEL_NAME)
 print("Embedding model loaded!")
 
 

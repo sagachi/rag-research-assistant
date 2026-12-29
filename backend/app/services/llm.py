@@ -146,7 +146,7 @@ async def generate_answer(
                             }
                         ],
                         "max_tokens": 1000,
-                        "temperature": 0.1,
+                        "temperature": settings.LLM_TEMPERATURE,
                     },
                 )
             except httpx.RequestError as exc:
@@ -183,7 +183,19 @@ async def generate_answer(
                 if not content:
                     raise ValueError("OpenRouter returned an empty message.")
 
-                return _parse_model_result(content, len(chunks))
+                result = _parse_model_result(content, len(chunks))
+                usage = data.get("usage")
+                if not isinstance(usage, dict):
+                    usage = {}
+                result.update(
+                    {
+                        "model_used": data.get("model") or model_name,
+                        "fallback_used": model_name != settings.OPENROUTER_MODEL,
+                        "prompt_tokens": usage.get("prompt_tokens"),
+                        "completion_tokens": usage.get("completion_tokens"),
+                    }
+                )
+                return result
 
             except (ValueError, TypeError, KeyError) as exc:
                 last_error = f"{model_name} returned an unusable response: {exc}"

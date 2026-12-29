@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 from datetime import datetime
 from typing import Optional, List
 
@@ -51,15 +51,48 @@ class ChatMessageResponse(ChatMessageBase):
 class ChatRequest(BaseModel):
     document_id: int
     question: str
+    force_top_k: bool = False
 
 class SourceChunk(BaseModel):
     text: str           # The exact chunk text used
     page_number: int    # Page it came from
     document: str       # Document name
 
+class DebugChunk(BaseModel):
+    chunk_index: int
+    filename: str
+    page_number: int
+    text: str
+    distance: Optional[float] = None
+
+class DebugConfig(BaseModel):
+    chunk_size: int
+    chunk_overlap: int
+    embedding_model: str
+    primary_model: str
+    temperature: float
+    metadata_fallback: bool = False
+
+class ChatDebug(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    retrieval_mode: str
+    k: int
+    retrieved_chunks: List[DebugChunk]
+    selected_chunk_index: Optional[int] = None
+    model_used: Optional[str] = None
+    fallback_used: bool = False
+    prompt_tokens: Optional[int] = None
+    completion_tokens: Optional[int] = None
+    retrieval_ms: float
+    llm_ms: float
+    total_ms: float
+    config: DebugConfig
+
 class ChatResponse(BaseModel):
     answer: str
     sources: List[SourceChunk]  # Source transparency data
+    debug: Optional[ChatDebug] = None
 
 # ----------------------------
 # Auth Schemas

@@ -1,5 +1,6 @@
 import fitz  # PyMuPDF
-from typing import List, Dict
+from typing import List, Dict, Optional
+from app.core.config import settings
 
 def extract_text_by_page(pdf_bytes: bytes) -> List[Dict]:
     """
@@ -35,7 +36,11 @@ def extract_text_by_page(pdf_bytes: bytes) -> List[Dict]:
     return pages
 
 
-def chunk_text(text: str, chunk_size: int = 512, overlap: int = 50) -> List[str]:
+def chunk_text(
+    text: str,
+    chunk_size: Optional[int] = None,
+    overlap: Optional[int] = None,
+) -> List[str]:
     """
     Splits a long string of text into overlapping chunks.
     
@@ -53,6 +58,11 @@ def chunk_text(text: str, chunk_size: int = 512, overlap: int = 50) -> List[str]
         → ["Hello world this is a", "is a test of chunking"]
                                 ^^^^^ overlapping part
     """
+    chunk_size = settings.CHUNK_SIZE if chunk_size is None else chunk_size
+    overlap = settings.CHUNK_OVERLAP if overlap is None else overlap
+    if chunk_size <= 0 or overlap < 0 or overlap >= chunk_size:
+        raise ValueError("chunk_size must be positive and overlap must be smaller than chunk_size")
+
     chunks = []
     start = 0
     
