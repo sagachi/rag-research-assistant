@@ -18,7 +18,8 @@ class Settings(BaseSettings):
     
     # OpenRouter
     OPENROUTER_API_KEY: str = ""
-    OPENROUTER_MODEL: str = "poolside/laguna-xs-2.1:free"
+    OPENROUTER_MODEL: str = ""
+    OPENROUTER_FALLBACK_MODEL: str = ""
         
     # Chroma
     CHROMA_HOST: str = "localhost"

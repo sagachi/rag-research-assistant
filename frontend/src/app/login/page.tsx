@@ -68,7 +68,7 @@ export default function LoginPage() {
                     </div>
                 </div>
 
-                <div className="relative z-10">
+                <div className="relative z-10 flex-1 flex flex-col justify-center">
                     <p
                         className="text-5xl leading-tight mb-6"
                         style={{ fontFamily: 'DM Serif Display, serif', color: '#faf7f2' }}
@@ -80,13 +80,6 @@ export default function LoginPage() {
                     <p className="text-sm leading-relaxed" style={{ color: '#a08060', maxWidth: 280 }}>
                         Upload your PDFs and get instant answers with precise source citations. Every response traced back to the page.
                     </p>
-                </div>
-
-                <div className="relative z-10" style={{ borderLeft: '2px solid #c2511a', paddingLeft: 16 }}>
-                    <p className="text-xs italic" style={{ color: '#a08060' }}>
-                        "Cut my literature review time in half."
-                    </p>
-                    <p className="text-xs mt-1 font-medium" style={{ color: '#6a5040' }}>— Graduate researcher</p>
                 </div>
             </div>
 

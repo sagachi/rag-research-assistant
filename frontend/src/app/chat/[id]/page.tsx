@@ -71,9 +71,14 @@ export default function ChatPage() {
                 sources: response.sources
             }])
         } catch (err) {
+            const errorMessage =
+                err instanceof Error
+                    ? err.message
+                    : "The request failed. Please try again."
+
             setMessages(prev => [...prev, {
                 role: "assistant",
-                content: "Sorry, something went wrong. Please try again."
+                content: errorMessage
             }])
         } finally {
             setLoading(false)
@@ -203,7 +208,7 @@ export default function ChatPage() {
                                             <p className="text-xs font-semibold tracking-wide uppercase" style={{ color: '#8a7060' }}>
                                                 Sources used
                                             </p>
-                                            {msg.sources.map((src, idx) => (
+                                            {msg.sources.slice(0, 1).map((src, idx) => (
                                                 <div
                                                     key={idx}
                                                     className="rounded-xl overflow-hidden text-xs"
@@ -242,7 +247,7 @@ export default function ChatPage() {
                                 className="px-4 py-3 rounded-2xl rounded-tl-sm text-sm inline-block w-fit"
                                 style={{ backgroundColor: '#fff', border: '1px solid #e0cdb8', color: '#8a7060' }}
                             >
-                                Thinking...
+                                Searching the document and preparing an answer...
                             </div>
                         </div>
                     )}
